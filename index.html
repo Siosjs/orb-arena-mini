@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orb Arena Mini — Agent 1</title>
+  <style>
+    body { margin:0; background:#0a0a0a; color:#33ff33; font-family:monospace; display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:16px; }
+    canvas { border:2px solid #33ff33; background:#111; cursor:crosshair; }
+    .info { margin-top:12px; font-size:14px; text-align:center; }
+    .notice { margin-top:20px; font-size:11px; opacity:0.7; text-align:center; }
+  </style>
+</head>
+<body>
+  <h2>Orb Arena Mini (Agent 1)</h2>
+  <canvas id="c" width="720" height="420"></canvas>
+  <div class="info">
+    Score: <span id="score">0</span> | Click to spawn | Space = gravity | Goal: collect small orbs
+  </div>
+  <div class="notice">
+    This project, as you can see, was created by AI and of course is controlled by humans.<br>
+    made with idea of lympuss
+  </div>
+
+  <script type="module">
+    // Minimal self-contained version inspired by Grok Engine
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let entities = [];
+    let score = 0;
+    let gravity = true;
+    let running = true;
+
+    class Entity {
+      constructor(x, y, r, color, vx=0, vy=0) {
+        this.x=x; this.y=y; this.radius=r; this.color=color;
+        this.vx=vx; this.vy=vy; this.mass=r/10;
+      }
+    }
+
+    function spawn(x, y, r, color) {
+      entities.push(new Entity(x, y, r, color, (Math.random()-0.5)*150, (Math.random()-0.5)*150));
+    }
+
+    canvas.onclick = e => {
+      const rect = canvas.getBoundingClientRect();
+      spawn(e.clientX-rect.left, e.clientY-rect.top, 14+Math.random()*10, '#a3e635');
+    };
+
+    window.onkeydown = e => { if(e.code==='Space') gravity=!gravity; };
+
+    function update(dt) {
+      entities.forEach(e => {
+        if(gravity) e.vy += 500*dt;
+        e.x += e.vx*dt; e.y += e.vy*dt;
+        if(e.x<e.radius||e.x>canvas.width-e.radius) e.vx*=-0.7;
+        if(e.y>canvas.height-e.radius) { e.y=canvas.height-e.radius; e.vy*=-0.7; }
+      });
+
+      // Simple collect logic
+      for(let i=entities.length-1;i>=0;i--){
+        for(let j=i-1;j>=0;j--){
+          const a=entities[i], b=entities[j];
+          const d=Math.hypot(a.x-b.x,a.y-b.y);
+          if(d < a.radius+b.radius){
+            if(a.radius > b.radius+4){
+              score += Math.round(b.radius);
+              document.getElementById('score').textContent=score;
+              entities.splice(j,1);
+            }
+          }
+        }
+      }
+    }
+
+    function render(){
+      ctx.fillStyle='#0d1110'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      entities.forEach(e=>{
+        ctx.beginPath(); ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);
+        ctx.fillStyle=e.color; ctx.fill();
+        ctx.strokeStyle='#33ff33'; ctx.stroke();
+      });
+    }
+
+    let last=0;
+    function loop(t){
+      if(!running) return;
+      const dt=Math.min((t-last)/1000,0.05); last=t;
+      update(dt); render();
+      requestAnimationFrame(loop);
+    }
+
+    // Start with a few orbs
+    for(let i=0;i<8;i++) spawn(100+Math.random()*500, 50+Math.random()*150, 8+Math.random()*12, ['#fb7185','#67e8f9','#fbbf24'][i%3]);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
